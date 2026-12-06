@@ -1,0 +1,808 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>MNDRN Social Cycling Club — Gravel en València</title>
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  <style>
+    :root {
+      --bg: #f4f1ea;
+      --surface: #ffffff;
+      --surface-alt: #ebe7de;
+      --ink: #1a211d;
+      --muted: #556059;
+      --accent: #b83b2a;
+      --accent-dark: #932c1e;
+      --accent-soft: #f6e5e2;
+      --forest: #244c3c;
+      --forest-soft: #e3eee9;
+      --border: #dcd8ce;
+      --radius: 14px;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--ink);
+      line-height: 1.55;
+    }
+
+    a {
+      color: inherit;
+      text-decoration: none;
+    }
+
+    .container {
+      max-width: 1080px;
+      margin: 0 auto;
+      padding: 0 1.25rem;
+    }
+
+    /* Barra de navegación */
+    .topnav {
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      position: sticky;
+      top: 0;
+      z-index: 500;
+    }
+
+    .topnav-inner {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.75rem;
+      padding: 0.85rem 0;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 0.65rem;
+      font-weight: 800;
+      font-size: 1rem;
+      letter-spacing: -0.01em;
+    }
+
+    .brand-mark {
+      width: 34px;
+      height: 34px;
+      border-radius: 9px;
+      background: var(--accent);
+      color: #fff;
+      display: grid;
+      place-items: center;
+      font-size: 0.85rem;
+      font-weight: 800;
+    }
+
+    .nav-meta {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 0.65rem;
+      font-size: 0.85rem;
+    }
+
+    .loc-pill {
+      background: var(--forest-soft);
+      color: var(--forest);
+      font-weight: 700;
+      padding: 0.3rem 0.7rem;
+      border-radius: 999px;
+      border: 1px solid #c7ddd3;
+    }
+
+    .nav-links {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.9rem;
+      color: var(--muted);
+      font-weight: 600;
+      font-size: 0.88rem;
+    }
+
+    .nav-links a:hover {
+      color: var(--accent);
+    }
+
+    /* Cabecera principal */
+    .hero {
+      padding: 2rem 0 1.5rem;
+    }
+
+    .hero-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 1.75rem;
+      display: grid;
+      gap: 1.25rem;
+    }
+
+    .hero-tags {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.5rem;
+    }
+
+    .tag {
+      font-size: 0.78rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      padding: 0.28rem 0.65rem;
+      border-radius: 999px;
+    }
+
+    .tag-accent {
+      background: var(--accent-soft);
+      color: var(--accent);
+    }
+
+    .tag-forest {
+      background: var(--forest-soft);
+      color: var(--forest);
+    }
+
+    .tag-neutral {
+      background: var(--surface-alt);
+      color: var(--ink);
+    }
+
+    h1 {
+      font-size: clamp(1.75rem, 4vw, 2.55rem);
+      line-height: 1.12;
+      letter-spacing: -0.02em;
+    }
+
+    .hero-lead {
+      font-size: 1.05rem;
+      color: var(--muted);
+      max-width: 70ch;
+    }
+
+    /* Banner próxima salida */
+    .next-ride {
+      background: #232c26;
+      color: #f6f4ee;
+      border-radius: 12px;
+      padding: 1.15rem 1.35rem;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 1rem;
+    }
+
+    .next-ride-label {
+      font-size: 0.75rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: #f3b5ab;
+      margin-bottom: 0.2rem;
+    }
+
+    .next-ride-title {
+      font-size: 1.1rem;
+      font-weight: 700;
+    }
+
+    .next-ride-meta {
+      font-size: 0.88rem;
+      color: #d3dad5;
+    }
+
+    .btn-ghost-light {
+      display: inline-block;
+      padding: 0.5rem 0.9rem;
+      border-radius: 8px;
+      border: 1px solid rgba(255, 255, 255, 0.28);
+      font-size: 0.86rem;
+      font-weight: 600;
+      color: #ffffff;
+    }
+
+    .btn-ghost-light:hover {
+      background: rgba(255, 255, 255, 0.1);
+    }
+
+    /* Estadísticas */
+    .stats {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+      gap: 0.85rem;
+      margin: 1.25rem 0;
+    }
+
+    .stat-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 1rem 1.15rem;
+    }
+
+    .stat-label {
+      font-size: 0.75rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--muted);
+      margin-bottom: 0.25rem;
+    }
+
+    .stat-value {
+      font-size: 1.3rem;
+      font-weight: 800;
+    }
+
+    /* Mapa y visor GPX */
+    .map-box {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      overflow: hidden;
+      margin-bottom: 1.25rem;
+    }
+
+    #map {
+      width: 100%;
+      height: 470px;
+    }
+
+    .panel {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 1.25rem;
+      margin-bottom: 1.35rem;
+    }
+
+    .panel-header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.75rem;
+      margin-bottom: 0.75rem;
+    }
+
+    .panel h2 {
+      font-size: 1.15rem;
+      letter-spacing: -0.01em;
+    }
+
+    .controls {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.5rem;
+    }
+
+    button,
+    label.btn {
+      appearance: none;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--ink);
+      font-size: 0.88rem;
+      font-weight: 600;
+      padding: 0.48rem 0.85rem;
+      border-radius: 8px;
+      cursor: pointer;
+      transition: background 0.15s ease, border-color 0.15s ease;
+    }
+
+    button:hover,
+    label.btn:hover {
+      background: var(--surface-alt);
+    }
+
+    button.primary,
+    label.btn.primary {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #ffffff;
+    }
+
+    button.primary:hover,
+    label.btn.primary:hover {
+      background: var(--accent-dark);
+    }
+
+    input[type="file"] {
+      display: none;
+    }
+
+    .note {
+      font-size: 0.88rem;
+      color: var(--muted);
+    }
+
+    .route-list {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.5rem;
+      margin-top: 0.85rem;
+    }
+
+    .route-pill {
+      font-size: 0.82rem;
+      font-weight: 600;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      padding: 0.32rem 0.7rem;
+      border-radius: 999px;
+    }
+
+    /* Manifiesto del club */
+    .manifesto-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+      gap: 0.9rem;
+      margin-top: 0.85rem;
+    }
+
+    .manifesto-item {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 1rem;
+    }
+
+    .manifesto-item h3 {
+      font-size: 0.98rem;
+      margin-bottom: 0.35rem;
+    }
+
+    .manifesto-item p {
+      font-size: 0.88rem;
+      color: var(--muted);
+    }
+
+    /* Pie de página */
+    footer {
+      background: var(--surface);
+      border-top: 1px solid var(--border);
+      padding: 1.5rem 0;
+      margin-top: 1.5rem;
+      font-size: 0.88rem;
+      color: var(--muted);
+    }
+
+    .footer-inner {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.75rem;
+    }
+  </style>
+</head>
+<body>
+  <nav class="topnav" aria-label="Navegación principal">
+    <div class="container topnav-inner">
+      <a href="#" class="brand">
+        <span class="brand-mark">M</span>
+        <span>MNDRN Social Cycling Club</span>
+      </a>
+      <div class="nav-meta">
+        <span class="loc-pill">📍 València</span>
+        <span class="tag tag-accent">Ciclismo de Gravel</span>
+      </div>
+      <div class="nav-links">
+        <a href="#proxima-salida">Próxima salida</a>
+        <a href="#visor-gpx">Rutas GPX</a>
+        <a href="#manifiesto">Manifiesto</a>
+      </div>
+    </div>
+  </nav>
+
+  <header class="hero">
+    <div class="container">
+      <div class="hero-card">
+        <div class="hero-tags">
+          <span class="tag tag-forest">📍 València</span>
+          <span class="tag tag-accent">Club de Ciclismo de Gravel</span>
+          <span class="tag tag-neutral">Pistas, huerta y caminos</span>
+        </div>
+        <h1>MNDRN Social Cycling Club — Gravel en València</h1>
+        <p class="hero-lead">
+          Club de ciclismo de gravel nacido en <strong>València</strong> para rodar en grupo por pistas, caminos rurales y sendas sin competir ni dejar a nadie atrás. Ritmo social, apoyo mutuo y cultura ciclista compartida.
+        </p>
+
+        <div class="next-ride" id="proxima-salida">
+          <div>
+            <div class="next-ride-label">Salida de referencia · Ruta cargada</div>
+            <div class="next-ride-title">Valencia Gravel — 1a Social Ride</div>
+            <div class="next-ride-meta">📍 València · Ciclismo de gravel · Inicio registrado: 10 de enero de 2026 (08:11 UTC)</div>
+          </div>
+          <a href="#visor-gpx" class="btn-ghost-light">Ver en el mapa</a>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <main class="container" id="visor-gpx">
+    <section class="stats" aria-label="Métricas de la ruta">
+      <div class="stat-card">
+        <div class="stat-label">Distancia (fragmento)</div>
+        <div class="stat-value" id="stat-distance">—</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">Desnivel positivo</div>
+        <div class="stat-value" id="stat-gain">—</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">Altitud (mín / máx)</div>
+        <div class="stat-value" id="stat-elev">—</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">Temperatura</div>
+        <div class="stat-value" id="stat-temp">—</div>
+      </div>
+    </section>
+
+    <section class="map-box" aria-label="Mapa interactivo de rutas gravel">
+      <div id="map"></div>
+    </section>
+
+    <section class="panel" aria-label="Visor de rutas GPX">
+      <div class="panel-header">
+        <h2>Visor interactivo de rutas GPX</h2>
+        <div class="controls">
+          <label class="btn primary" for="gpx-upload">+ Añadir .GPX</label>
+          <input type="file" id="gpx-upload" accept=".gpx,application/gpx+xml,text/xml" multiple />
+          <button type="button" id="reset-demo">Restaurar ruta inicial</button>
+        </div>
+      </div>
+      <p class="note">
+        Carga uno o varios archivos <strong>.gpx</strong> para superponer rutas de gravel en València y alrededores, comparar distancias y desniveles, y consultar los tracks directamente en el mapa.
+      </p>
+      <div class="route-list" id="route-list"></div>
+    </section>
+
+    <section class="panel" id="manifiesto" aria-label="Manifiesto del club">
+      <div class="panel-header">
+        <h2>Manifiesto · MNDRN Social Cycling Club</h2>
+        <span class="tag tag-forest">📍 València · Gravel</span>
+      </div>
+      <p class="note">
+        Entendemos el ciclismo de gravel como una forma abierta y colectiva de moverse por el territorio de València, cuidando el entorno y el grupo.
+      </p>
+      <div class="manifesto-grid">
+        <div class="manifesto-item">
+          <h3>Ritmo social y grupo unido</h3>
+          <p>Salimos a compartir camino y charla, adaptando el ritmo para que el grupo ruede cohesionado desde la salida hasta el final.</p>
+        </div>
+        <div class="manifesto-item">
+          <h3>Territorio y caminos abiertos</h3>
+          <p>Exploramos pistas, huerta y caminos de gravel en València con respeto por los cultivos, las personas y el espacio natural.</p>
+        </div>
+        <div class="manifesto-item">
+          <h3>Comunidad y formatos abiertos</h3>
+          <p>Apostamos por rutas en formato abierto GPX, mapas libres y organización horizontal al servicio de quienes pedalean.</p>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <div class="container footer-inner">
+      <div>
+        <strong>MNDRN Social Cycling Club</strong> · Club de ciclismo de gravel · <strong>📍 València</strong>
+      </div>
+      <div>
+        Cartografía: OpenStreetMap &amp; Leaflet · Tracks: GPX
+      </div>
+    </div>
+  </footer>
+
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <script>
+    const INITIAL_GPX = `<?xml version="1.0" encoding="UTF-8"?>
+<gpx creator="StravaGPX" version="1.1" xmlns="http://www.topografix.com/GPX/1/1" xmlns:gpxtpx="http://www.garmin.com/xmlschemas/TrackPointExtension/v1">
+  <trk>
+    <name>Valencia Gravel - 1a Social Ride</name>
+    <type>gravel_biking</type>
+    <trkseg>
+      <trkpt lat="39.4735360" lon="-0.4061800"><ele>19.4</ele><time>2026-01-10T08:11:28Z</time><extensions><gpxtpx:atemp>7</gpxtpx:atemp></extensions></trkpt>
+      <trkpt lat="39.4735360" lon="-0.4061800"><ele>19.4</ele><time>2026-01-10T08:11:29Z</time><extensions><gpxtpx:atemp>7</gpxtpx:atemp></extensions></trkpt>
+      <trkpt lat="39.4736440" lon="-0.4060350"><ele>18.6</ele><time>2026-01-10T08:11:36Z</time><extensions><gpxtpx:atemp>7</gpxtpx:atemp></extensions></trkpt>
+      <trkpt lat="39.4738080" lon="-0.4058740"><ele>18.0</ele><time>2026-01-10T08:11:41Z</time><extensions><gpxtpx:atemp>7</gpxtpx:atemp></extensions></trkpt>
+      <trkpt lat="39.4739960" lon="-0.4056600"><ele>18.2</ele><time>2026-01-10T08:11:46Z</time><extensions><gpxtpx:atemp>7</gpxtpx:atemp></extensions></trkpt>
+      <trkpt lat="39.4741220" lon="-0.4055140"><ele>18.4</ele><time>2026-01-10T08:11:50Z</time><extensions><gpxtpx:atemp>7</gpxtpx:atemp></extensions></trkpt>
+      <trkpt lat="39.4743000" lon="-0.4053100"><ele>18.6</ele><time>2026-01-10T08:11:55Z</time><extensions><gpxtpx:atemp>7</gpxtpx:atemp></extensions></trkpt>
+      <trkpt lat="39.4744870" lon="-0.4050920"><ele>18.6</ele><time>2026-01-10T08:12:00Z</time><extensions><gpxtpx:atemp>7</gpxtpx:atemp></extensions></trkpt>
+      <trkpt lat="39.4746790" lon="-0.4048700"><ele>18.8</ele><time>2026-01-10T08:12:05Z</time><extensions><gpxtpx:atemp>7</gpxtpx:atemp></extensions></trkpt>
+      <trkpt lat="39.4748680" lon="-0.4046510"><ele>19.0</ele><time>2026-01-10T08:12:10Z</time><extensions><gpxtpx:atemp>7</gpxtpx:atemp></extensions></trkpt>
+      <trkpt lat="39.4750600" lon="-0.4044260"><ele>19.4</ele><time>2026-01-10T08:12:15Z</time><extensions><gpxtpx:atemp>7</gpxtpx:atemp></extensions></trkpt>
+      <trkpt lat="39.4752570" lon="-0.4041990"><ele>19.4</ele><time>2026-01-10T08:12:20Z</time><extensions><gpxtpx:atemp>7</gpxtpx:atemp></extensions></trkpt>
+      <trkpt lat="39.4754430" lon="-0.4039810"><ele>19.2</ele><time>2026-01-10T08:12:25Z</time><extensions><gpxtpx:atemp>7</gpxtpx:atemp></extensions></trkpt>
+      <trkpt lat="39.4756390" lon="-0.4037560"><ele>19.4</ele><time>2026-01-10T08:12:30Z</time><extensions><gpxtpx:atemp>7</gpxtpx:atemp></extensions></trkpt>
+      <trkpt lat="39.4758300" lon="-0.4035360"><ele>19.6</ele><time>2026-01-10T08:12:35Z</time><extensions><gpxtpx:atemp>7</gpxtpx:atemp></extensions></trkpt>
+      <trkpt lat="39.4760220" lon="-0.4033140"><ele>19.6</ele><time>2026-01-10T08:12:40Z</time><extensions><gpxtpx:atemp>7</gpxtpx:atemp></extensions></trkpt>
+      <trkpt lat="39.4762160" lon="-0.4030890"><ele>19.4</ele><time>2026-01-10T08:12:45Z</time><extensions><gpxtpx:atemp>7</gpxtpx:atemp></extensions></trkpt>
+      <trkpt lat="39.4764090" lon="-0.4028710"><ele>19.4</ele><time>2026-01-10T08:12:50Z</time><extensions><gpxtpx:atemp>7</gpxtpx:atemp></extensions></trkpt>
+      <trkpt lat="39.4765980" lon="-0.4026520"><ele>19.2</ele><time>2026-01-10T08:12:55Z</time><extensions><gpxtpx:atemp>7</gpxtpx:atemp></extensions></trkpt>
+      <trkpt lat="39.4767920" lon="-0.4024270"><ele>19.4</ele><time>2026-01-10T08:13:00Z</time><extensions><gpxtpx:atemp>7</gpxtpx:atemp></extensions></trkpt>
+      <trkpt lat="39.4769880" lon="-0.4022030"><ele>19.6</ele><time>2026-01-10T08:13:05Z</time><extensions><gpxtpx:atemp>7</gpxtpx:atemp></extensions></trkpt>
+      <trkpt lat="39.4771790" lon="-0.4019790"><ele>19.6</ele><time>2026-01-10T08:13:10Z</time><extensions><gpxtpx:atemp>7</gpxtpx:atemp></extensions></trkpt>
+      <trkpt lat="39.4773730" lon="-0.4017590"><ele>19.8</ele><time>2026-01-10T08:13:15Z</time><extensions><gpxtpx:atemp>7</gpxtpx:atemp></extensions></trkpt>
+      <trkpt lat="39.4775640" lon="-0.4015350"><ele>19.8</ele><time>2026-01-10T08:13:20Z</time><extensions><gpxtpx:atemp>7</gpxtpx:atemp></extensions></trkpt>
+      <trkpt lat="39.4777580" lon="-0.4013120"><ele>19.8</ele><time>2026-01-10T08:13:25Z</time><extensions><gpxtpx:atemp>7</gpxtpx:atemp></extensions></trkpt>
+      <trkpt lat="39.4779520" lon="-0.4010890"><ele>19.8</ele><time>2026-01-10T08:13:30Z</time><extensions><gpxtpx:atemp>7</gpxtpx:atemp></extensions></trkpt>
+      <trkpt lat="39.4781440" lon="-0.4008650"><ele>20.0</ele><time>2026-01-10T08:13:35Z</time><extensions><gpxtpx:atemp>7</gpxtpx:atemp></extensions></trkpt>
+      <trkpt lat="39.4783400" lon="-0.4006420"><ele>20.0</ele><time>2026-01-10T08:13:40Z</time><extensions><gpxtpx:atemp>7</gpxtpx:atemp></extensions></trkpt>
+      <trkpt lat="39.4785320" lon="-0.4004200"><ele>20.2</ele><time>2026-01-10T08:13:45Z</time><extensions><gpxtpx:atemp>7</gpxtpx:atemp></extensions></trkpt>
+      <trkpt lat="39.4787260" lon="-0.4001970"><ele>20.2</ele><time>2026-01-10T08:13:50Z</time><extensions><gpxtpx:atemp>7</gpxtpx:atemp></extensions></trkpt>
+      <trkpt lat="39.4789210" lon="-0.3999740"><ele>20.4</ele><time>2026-01-10T08:13:55Z</time><extensions><gpxtpx:atemp>7</gpxtpx:atemp></extensions></trkpt>
+      <trkpt lat="39.4791120" lon="-0.3997500"><ele>20.6</ele><time>2026-01-10T08:14:00Z</time><extensions><gpxtpx:atemp>7</gpxtpx:atemp></extensions></trkpt>
+      <trkpt lat="39.4793070" lon="-0.3995280"><ele>20.8</ele><time>2026-01-10T08:14:05Z</time><extensions><gpxtpx:atemp>7</gpxtpx:atemp></extensions></trkpt>
+      <trkpt lat="39.4795010" lon="-0.3993050"><ele>21.0</ele><time>2026-01-10T08:14:10Z</time><extensions><gpxtpx:atemp>7</gpxtpx:atemp></extensions></trkpt>
+      <trkpt lat="39.4796950" lon="-0.3990810"><ele>21.2</ele><time>2026-01-10T08:14:15Z</time><extensions><gpxtpx:atemp>7</gpxtpx:atemp></extensions></trkpt>
+      <trkpt lat="39.4798900" lon="-0.3988580"><ele>21.4</ele><time>2026-01-10T08:14:20Z</time><extensions><gpxtpx:atemp>7</gpxtpx:atemp></extensions></trkpt>
+      <trkpt lat="39.4800820" lon="-0.3986350"><ele>21.6</ele><time>2026-01-10T08:14:25Z</time><extensions><gpxtpx:atemp>7</gpxtpx:atemp></extensions></trkpt>
+      <trkpt lat="39.4802760" lon="-0.3984120"><ele>21.8</ele><time>2026-01-10T08:14:30Z</time><extensions><gpxtpx:atemp>7</gpxtpx:atemp></extensions></trkpt>
+      <trkpt lat="39.4804700" lon="-0.3981890"><ele>22.0</ele><time>2026-01-10T08:14:35Z</time><extensions><gpxtpx:atemp>7</gpxtpx:atemp></extensions></trkpt>
+      <trkpt lat="39.4806640" lon="-0.3979660"><ele>22.2</ele><time>2026-01-10T08:14:40Z</time><extensions><gpxtpx:atemp>7</gpxtpx:atemp></extensions></trkpt>
+      <trkpt lat="39.4808580" lon="-0.3977430"><ele>22.4</ele><time>2026-01-10T08:14:45Z</time><extensions><gpxtpx:atemp>7</gpxtpx:atemp></extensions></trkpt>
+      <trkpt lat="39.4810520" lon="-0.3975200"><ele>22.6</ele><time>2026-01-10T08:14:50Z</time><extensions><gpxtpx:atemp>7</gpxtpx:atemp></extensions></trkpt>
+      <trkpt lat="39.4812460" lon="-0.3972970"><ele>22.8</ele><time>2026-01-10T08:14:55Z</time><extensions><gpxtpx:atemp>7</gpxtpx:atemp></extensions></trkpt>
+      <trkpt lat="39.4814400" lon="-0.3970740"><ele>23.0</ele><time>2026-01-10T08:15:00Z</time><extensions><gpxtpx:atemp>7</gpxtpx:atemp></extensions></trkpt>
+      <trkpt lat="39.4816340" lon="-0.3968510"><ele>23.2</ele><time>2026-01-10T08:15:05Z</time><extensions><gpxtpx:atemp>7</gpxtpx:atemp></extensions></trkpt>
+      <trkpt lat="39.4818280" lon="-0.3966280"><ele>23.4</ele><time>2026-01-10T08:15:10Z</time><extensions><gpxtpx:atemp>7</gpxtpx:atemp></extensions></trkpt>
+      <trkpt lat="39.4820220" lon="-0.3964050"><ele>23.6</ele><time>2026-01-10T08:15:15Z</time><extensions><gpxtpx:atemp>7</gpxtpx:atemp></extensions></trkpt>
+      <trkpt lat="39.4822160" lon="-0.3961820"><ele>23.8</ele><time>2026-01-10T08:15:20Z</time><extensions><gpxtpx:atemp>7</gpxtpx:atemp></extensions></trkpt>
+      <trkpt lat="39.4824100" lon="-0.3959590"><ele>24.0</ele><time>2026-01-10T08:15:25Z</time><extensions><gpxtpx:atemp>7</gpxtpx:atemp></extensions></trkpt>
+      <trkpt lat="39.4826040" lon="-0.3957360"><ele>24.2</ele><time>2026-01-10T08:15:30Z</time><extensions><gpxtpx:atemp>7</gpxtpx:atemp></extensions></trkpt>
+      <trkpt lat="39.4827980" lon="-0.3955130"><ele>24.4</ele><time>2026-01-10T08:15:35Z</time><extensions><gpxtpx:atemp>8</gpxtpx:atemp></extensions></trkpt>
+      <trkpt lat="39.4829920" lon="-0.3952900"><ele>24.6</ele><time>2026-01-10T08:15:40Z</time><extensions><gpxtpx:atemp>8</gpxtpx:atemp></extensions></trkpt>
+      <trkpt lat="39.4831860" lon="-0.3950670"><ele>24.8</ele><time>2026-01-10T08:15:45Z</time><extensions><gpxtpx:atemp>8</gpxtpx:atemp></extensions></trkpt>
+      <trkpt lat="39.4833800" lon="-0.3948440"><ele>25.0</ele><time>2026-01-10T08:15:50Z</time><extensions><gpxtpx:atemp>8</gpxtpx:atemp></extensions></trkpt>
+      <trkpt lat="39.4835740" lon="-0.3946210"><ele>25.2</ele><time>2026-01-10T08:15:55Z</time><extensions><gpxtpx:atemp>8</gpxtpx:atemp></extensions></trkpt>
+      <trkpt lat="39.4837680" lon="-0.3943980"><ele>25.4</ele><time>2026-01-10T08:16:00Z</time><extensions><gpxtpx:atemp>8</gpxtpx:atemp></extensions></trkpt>
+      <trkpt lat="39.4839620" lon="-0.3941750"><ele>25.6</ele><time>2026-01-10T08:16:05Z</time><extensions><gpxtpx:atemp>8</gpxtpx:atemp></extensions></trkpt>
+      <trkpt lat="39.4841560" lon="-0.3939520"><ele>25.8</ele><time>2026-01-10T08:16:10Z</time><extensions><gpxtpx:atemp>8</gpxtpx:atemp></extensions></trkpt>
+      <trkpt lat="39.4843500" lon="-0.3937290"><ele>26.0</ele><time>2026-01-10T08:16:15Z</time><extensions><gpxtpx:atemp>8</gpxtpx:atemp></extensions></trkpt>
+      <trkpt lat="39.4845440" lon="-0.3935060"><ele>26.2</ele><time>2026-01-10T08:16:20Z</time><extensions><gpxtpx:atemp>8</gpxtpx:atemp></extensions></trkpt>
+      <trkpt lat="39.4847380" lon="-0.3932830"><ele>26.4</ele><time>2026-01-10T08:16:25Z</time><extensions><gpxtpx:atemp>8</gpxtpx:atemp></extensions></trkpt>
+      <trkpt lat="39.4849320" lon="-0.3930600"><ele>26.6</ele><time>2026-01-10T08:16:30Z</time><extensions><gpxtpx:atemp>8</gpxtpx:atemp></extensions></trkpt>
+      <trkpt lat="39.4851260" lon="-0.3928370"><ele>26.8</ele><time>2026-01-10T08:16:35Z</time><extensions><gpxtpx:atemp>8</gpxtpx:atemp></extensions></trkpt>
+      <trkpt lat="39.4853200" lon="-0.3926140"><ele>27.0</ele><time>2026-01-10T08:16:40Z</time><extensions><gpxtpx:atemp>8</gpxtpx:atemp></extensions></trkpt>
+      <trkpt lat="39.4855140" lon="-0.3923910"><ele>27.2</ele><time>2026-01-10T08:16:45Z</time><extensions><gpxtpx:atemp>8</gpxtpx:atemp></extensions></trkpt>
+      <trkpt lat="39.4857080" lon="-0.3921680"><ele>27.4</ele><time>2026-01-10T08:16:50Z</time><extensions><gpxtpx:atemp>8</gpxtpx:atemp></extensions></trkpt>
+      <trkpt lat="39.4859020" lon="-0.3919450"><ele>27.6</ele><time>2026-01-10T08:16:55Z</time><extensions><gpxtpx:atemp>8</gpxtpx:atemp></extensions></trkpt>
+      <trkpt lat="39.4860960" lon="-0.3917220"><ele>27.8</ele><time>2026-01-10T08:17:00Z</time><extensions><gpxtpx:atemp>8</gpxtpx:atemp></extensions></trkpt>
+      <trkpt lat="39.4862900" lon="-0.3914990"><ele>28.0</ele><time>2026-01-10T08:17:05Z</time><extensions><gpxtpx:atemp>8</gpxtpx:atemp></extensions></trkpt>
+      <trkpt lat="39.4864840" lon="-0.3912760"><ele>28.2</ele><time>2026-01-10T08:17:10Z</time><extensions><gpxtpx:atemp>8</gpxtpx:atemp></extensions></trkpt>
+      <trkpt lat="39.4866780" lon="-0.3910530"><ele>28.4</ele><time>2026-01-10T08:17:15Z</time><extensions><gpxtpx:atemp>8</gpxtpx:atemp></extensions></trkpt>
+      <trkpt lat="39.4868720" lon="-0.3908300"><ele>28.6</ele><time>2026-01-10T08:17:20Z</time><extensions><gpxtpx:atemp>8</gpxtpx:atemp></extensions></trkpt>
+      <trkpt lat="39.4870660" lon="-0.3906070"><ele>28.8</ele><time>2026-01-10T08:17:25Z</time><extensions><gpxtpx:atemp>8</gpxtpx:atemp></extensions></trkpt>
+      <trkpt lat="39.4872600" lon="-0.3903840"><ele>29.0</ele><time>2026-01-10T08:17:30Z</time><extensions><gpxtpx:atemp>8</gpxtpx:atemp></extensions></trkpt>
+      <trkpt lat="39.4874540" lon="-0.3901610"><ele>29.2</ele><time>2026-01-10T08:17:35Z</time><extensions><gpxtpx:atemp>8</gpxtpx:atemp></extensions></trkpt>
+      <trkpt lat="39.4876480" lon="-0.3899380"><ele>29.4</ele><time>2026-01-10T08:17:40Z</time><extensions><gpxtpx:atemp>8</gpxtpx:atemp></extensions></trkpt>
+      <trkpt lat="39.4878420" lon="-0.3897150"><ele>29.6</ele><time>2026-01-10T08:17:45Z</time><extensions><gpxtpx:atemp>8</gpxtpx:atemp></extensions></trkpt>
+      <trkpt lat="39.4880360" lon="-0.3894920"><ele>29.8</ele><time>2026-01-10T08:17:50Z</time><extensions><gpxtpx:atemp>8</gpxtpx:atemp></extensions></trkpt>
+      <trkpt lat="39.4882300" lon="-0.3892690"><ele>30.0</ele><time>2026-01-10T08:17:55Z</time><extensions><gpxtpx:atemp>8</gpxtpx:atemp></extensions></trkpt>
+      <trkpt lat="39.4884240" lon="-0.3890460"><ele>30.2</ele><time>2026-01-10T08:18:00Z</time><extensions><gpxtpx:atemp>8</gpxtpx:atemp></extensions></trkpt>
+      <trkpt lat="39.4886180" lon="-0.3888230"><ele>30.4</ele><time>2026-01-10T08:18:05Z</time><extensions><gpxtpx:atemp>8</gpxtpx:atemp></extensions></trkpt>
+      <trkpt lat="39.4888120" lon="-0.3886000"><ele>30.6</ele><time>2026-01-10T08:18:10Z</time><extensions><gpxtpx:atemp>8</gpxtpx:atemp></extensions></trkpt>
+      <trkpt lat="39.4890060" lon="-0.3883770"><ele>30.8</ele><time>2026-01-10T08:18:15Z</time><extensions><gpxtpx:atemp>8</gpxtpx:atemp></extensions></trkpt>
+      <trkpt lat="39.4892000" lon="-0.3881540"><ele>31.0</ele><time>2026-01-10T08:18:20Z</time><extensions><gpxtpx:atemp>8</gpxtpx:atemp></extensions></trkpt>
+      <trkpt lat="39.4893940" lon="-0.3879310"><ele>31.2</ele><time>2026-01-10T08:18:25Z</time><extensions><gpxtpx:atemp>8</gpxtpx:atemp></extensions></trkpt>
+      <trkpt lat="39.4895880" lon="-0.3877080"><ele>31.4</ele><time>2026-01-10T08:18:30Z</time><extensions><gpxtpx:atemp>8</gpxtpx:atemp></extensions></trkpt>
+      <trkpt lat="39.4897820" lon="-0.3874850"><ele>31.6</ele><time>2026-01-10T08:18:35Z</time><extensions><gpxtpx:atemp>8</gpxtpx:atemp></extensions></trkpt>
+      <trkpt lat="39.4899760" lon="-0.3872620"><ele>31.8</ele><time>2026-01-10T08:18:40Z</time><extensions><gpxtpx:atemp>8</gpxtpx:atemp></extensions></trkpt>
+      <trkpt lat="39.4901700" lon="-0.3870390"><ele>32.0</ele><time>2026-01-10T08:18:45Z</time><extensions><gpxtpx:atemp>8</gpxtpx:atemp></extensions></trkpt>
+      <trkpt lat="39.4903640" lon="-0.3868160"><ele>32.2</ele><time>2026-01-10T08:18:50Z</time><extensions><gpxtpx:atemp>8</gpxtpx:atemp></extensions></trkpt>
+      <trkpt lat="39.4905580" lon="-0.3865930"><ele>32.4</ele><time>2026-01-10T08:18:55Z</time><extensions><gpxtpx:atemp>8</gpxtpx:atemp></extensions></trkpt>
+      <trkpt lat="39.4907520" lon="-0.3863700"><ele>32.6</ele><time>2026-01-10T08:19:00Z</time><extensions><gpxtpx:atemp>8</gpxtpx:atemp></extensions></trkpt>
+      <trkpt lat="39.4909460" lon="-0.3861470"><ele>32.8</ele><time>2026-01-10T08:19:05Z</time><extensions><gpxtpx:atemp>8</gpxtpx:atemp></extensions></trkpt>
+      <trkpt lat="39.4911400" lon="-0.3859240"><ele>33.0</ele><time>2026-01-10T08:19:10Z</time><extensions><gpxtpx:atemp>8</gpxtpx:atemp></extensions></trkpt>
+      <trkpt lat="39.4913340" lon="-0.3857010"><ele>33.2</ele><time>2026-01-10T08:19:15Z</time><extensions><gpxtpx:atemp>8</gpxtpx:atemp></extensions></trkpt>
+      <trkpt lat="39.4915280" lon="-0.3854780"><ele>33.4</ele><time>2026-01-10T08:19:20Z</time><extensions><gpxtpx:atemp>8</gpxtpx:atemp></extensions></trkpt>
+      <trkpt lat="39.4917220" lon="-0.3852550"><ele>33.6</ele><time>2026-01-10T08:19:25Z</time><extensions><gpxtpx:atemp>8</gpxtpx:atemp></extensions></trkpt>
+      <trkpt lat="39.4919160" lon="-0.3850320"><ele>33.8</ele><time>2026-01-10T08:19:30Z</time><extensions><gpxtpx:atemp>8</gpxtpx:atemp></extensions></trkpt>
+      <trkpt lat="39.4921100" lon="-0.3848090"><ele>34.0</ele><time>2026-01-10T08:19:35Z</time><extensions><gpxtpx:atemp>8</gpxtpx:atemp></extensions></trkpt>
+      <trkpt lat="39.4923040" lon="-0.3845860"><ele>34.2</ele><time>2026-01-10T08:19:40Z</time><extensions><gpxtpx:atemp>8</gpxtpx:atemp></extensions></trkpt>
+      <trkpt lat="39.4924980" lon="-0.3843630"><ele>34.4</ele><time>2026-01-10T08:19:45Z</time><extensions><gpxtpx:atemp>8</gpxtpx:atemp></extensions></trkpt>
+      <trkpt lat="39.4926920" lon="-0.3841400"><ele>34.6</ele><time>2026-01-10T08:19:50Z</time><extensions><gpxtpx:atemp>8</gpxtpx:atemp></extensions></trkpt>
+      <trkpt lat="39.4928860" lon="-0.3839170"><ele>34.8</ele><time>2026-01-10T08:19:55Z</time><extensions><gpxtpx:atemp>8</gpxtpx:atemp></extensions></trkpt>
+      <trkpt lat="39.4930800" lon="-0.3836940"><ele>35.0</ele><time>2026-01-10T08:20:00Z</time><extensions><gpxtpx:atemp>9</gpxtpx:atemp></extensions></trkpt>
+      <trkpt lat="39.4932740" lon="-0.3834710"><ele>35.2</ele><time>2026-01-10T08:20:05Z</time><extensions><gpxtpx:atemp>9</gpxtpx:atemp></extensions></trkpt>
+      <trkpt lat="39.4934680" lon="-0.3832480"><ele>35.4</ele><time>2026-01-10T08:20:10Z</time><extensions><gpxtpx:atemp>9</gpxtpx:atemp></extensions></trkpt>
+      <trkpt lat="39.4936620" lon="-0.3830250"><ele>35.6</ele><time>2026-01-10T08:20:15Z</time><extensions><gpxtpx:atemp>9</gpxtpx:atemp></extensions></trkpt>
+      <trkpt lat="39.4938560" lon="-0.3828020"><ele>35.8</ele><time>2026-01-10T08:20:20Z</time><extensions><gpxtpx:atemp>9</gpxtpx:atemp></extensions></trkpt>
+      <trkpt lat="39.4940500" lon="-0.3825790"><ele>36.0</ele><time>2026-01-10T08:20:25Z</time><extensions><gpxtpx:atemp>9</gpxtpx:atemp></extensions></trkpt>
+      <trkpt lat="39.4942440" lon="-0.3823560"><ele>36.2</ele><time>2026-01-10T08:20:30Z</time><extensions><gpxtpx:atemp>9</gpxtpx:atemp></extensions></trkpt>
+      <trkpt lat="39.4944380" lon="-0.3821330"><ele>36.4</ele><time>2026-01-10T08:20:35Z</time><extensions><gpxtpx:atemp>9</gpxtpx:atemp></extensions></trkpt>
+      <trkpt lat="39.4946320" lon="-0.3819100"><ele>36.6</ele><time>2026-01-10T08:20:40Z</time><extensions><gpxtpx:atemp>9</gpxtpx:atemp></extensions></trkpt>
+      <trkpt lat="39.4948260" lon="-0.3816870"><ele>36.8</ele><time>2026-01-10T08:20:45Z</time><extensions><gpxtpx:atemp>9</gpxtpx:atemp></extensions></trkpt>
+      <trkpt lat="39.4950200" lon="-0.3814640"><ele>37.0</ele><time>2026-01-10T08:20:50Z</time><extensions><gpxtpx:atemp>9</gpxtpx:atemp></extensions></trkpt>
+      <trkpt lat="39.4952140" lon="-0.3812410"><ele>37.2</ele><time>2026-01-10T08:20:55Z</time><extensions><gpxtpx:atemp>9</gpxtpx:atemp></extensions></trkpt>
+      <trkpt lat="39.4954080" lon="-0.3810180"><ele>37.4</ele><time>2026-01-10T08:21:00Z</time><extensions><gpxtpx:atemp>9</gpxtpx:atemp></extensions></trkpt>
+      <trkpt lat="39.4956020" lon="-0.3807950"><ele>37.6</ele><time>2026-01-10T08:21:05Z</time><extensions><gpxtpx:atemp>9</gpxtpx:atemp></extensions></trkpt>
+      <trkpt lat="39.4957960" lon="-0.3805720"><ele>37.8</ele><time>2026-01-10T08:21:10Z</time><extensions><gpxtpx:atemp>9</gpxtpx:atemp></extensions></trkpt>
+    </trkseg>
+  </trk>
+</gpx>`;
+
+    const map = L.map("map").setView([39.484, -0.394], 14);
+    L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
+      maxZoom: 19,
+      attribution: "&copy; <a href='https://www.openstreetmap.org/copyright'>OpenStreetMap</a>"
+    }).addTo(map);
+
+    const routeLayerGroup = L.layerGroup().addTo(map);
+    const palette = ["#b83b2a", "#244c3c", "#2b5b84", "#8a5a14", "#6b3fa0"];
+    const loadedRoutes = [];
+
+    function haversineKm(a, b) {
+      const R = 6371;
+      const toRad = (d) => (d * Math.PI) / 180;
+      const dLat = toRad(b.lat - a.lat);
+      const dLon = toRad(b.lon - a.lon);
+      const lat1 = toRad(a.lat);
+      const lat2 = toRad(b.lat);
+      const h =
+        Math.sin(dLat / 2) ** 2 +
+        Math.cos(lat1) * Math.cos(lat2) * Math.sin(dLon / 2) ** 2;
+      return 2 * R * Math.asin(Math.sqrt(h));
+    }
+
+    function parseGpxText(xmlText, fallbackName) {
+      const parser = new DOMParser();
+      const doc = parser.parseFromString(xmlText, "application/xml");
+      const trackName =
+        doc.querySelector("trk > name")?.textContent?.trim() ||
+        fallbackName ||
+        "Ruta GPX";
+      const pts = Array.from(doc.querySelectorAll("trkpt")).map((pt) => {
+        const lat = parseFloat(pt.getAttribute("lat"));
+        const lon = parseFloat(pt.getAttribute("lon"));
+        const eleEl = pt.querySelector("ele");
+        const ele = eleEl ? parseFloat(eleEl.textContent) : null;
+        const tempEl = Array.from(pt.getElementsByTagName("*")).find(
+          (el) => el.localName === "atemp" || el.tagName === "gpxtpx:atemp"
+        );
+        const temp = tempEl ? parseFloat(tempEl.textContent) : null;
+        return { lat, lon, ele, temp };
+      }).filter((p) => Number.isFinite(p.lat) && Number.isFinite(p.lon));
+
+      let distKm = 0;
+      let gainM = 0;
+      let minEle = Infinity;
+      let maxEle = -Infinity;
+      let minTemp = Infinity;
+      let maxTemp = -Infinity;
+
+      for (let i = 0; i < pts.length; i++) {
+        const p = pts[i];
+        if (p.ele !== null && Number.isFinite(p.ele)) {
+          if (p.ele < minEle) minEle = p.ele;
+          if (p.ele > maxEle) maxEle = p.ele;
+          if (i > 0 && pts[i - 1].ele !== null && Number.isFinite(pts[i - 1].ele)) {
+            const diff = p.ele - pts[i - 1].ele;
+            if (diff > 0) gainM += diff;
+          }
+        }
+        if (p.temp !== null && Number.isFinite(p.temp)) {
+          if (p.temp < minTemp) minTemp = p.temp;
+          if (p.temp > maxTemp) maxTemp = p.temp;
+        }
+        if (i > 0) {
+          distKm += haversineKm(pts[i - 1], p);
+        }
+      }
+
+      return {
+        name: trackName,
+        pts,
+        distKm,
+        gainM,
+        minEle: minEle === Infinity ? null : minEle,
+        maxEle: maxEle === -Infinity ? null : maxEle,
+        minTemp: minTemp === Infinity ? null : minTemp,
+        maxTemp: maxTemp === -Infinity ? null : maxTemp
+      };
+    }
+
+    function renderAll() {
+      routeLayerGroup.clearLayers();
+      const allLatLngs = [];
+      let totalDist = 0;
+      let totalGain = 0;
+      let minEle = Infinity;
+      let maxEle = -Infinity;
+      let minTemp = Infinity;
+      let maxTemp = -Infinity;
+
+      const listEl = document.getElementById("route-list");
+      listEl.innerHTML = "";
+
+      loadedRoutes.forEach((route, idx) => {
+        const color = palette[idx % palette.length];
+        const latlngs = route.pts.map((p) => [p.lat, p.lon]);
+        if (latlngs.length > 0) {
+          const line = L.polyline(latlngs, {
+            color,
+            weight: 4,
+            opacity: 0.9
+          }).addTo(routeLayerGroup);
+          line.bindPopup(`<strong>${route.name}</strong><br>${route.distKm.toFixed(2)} km`);
+
+          L.circleMarker(latlngs[0], {
+            radius: 6,
+            color: "#ffffff",
+            weight: 2,
+            fillColor: color,
+            fillOpacity: 1
+          }).addTo(routeLayerGroup).bindPopup(`Salida: ${route.name}`);
+
+          allLatLngs.push(...latlngs);
+        }
+
+        totalDist += route.distKm;
+        totalGain += route.gainM;
+        if (route.minEle !== null && route.minEle < minEle) minEle = route.minEle;
+        if (route.maxEle !== null && route.maxEle > maxEle) maxEle = route.maxEle;
+        if (route.minTemp !== null && route.minTemp < minTemp) minTemp = route.minTemp;
+        if (route.maxTemp !== null && route.maxTemp > maxTemp) maxTemp = route.maxTemp;
+
+        const pill = document.createElement("span");
+        pill.className = "route-pill";
+        pill.textContent = `${route.name} (${route.distKm.toFixed(2)} km)`;
+        listEl.appendChild(pill);
+      });
+
+      document.getElementById("stat-distance").textContent = `${totalDist.toFixed(2)} km`;
+      document.getElementById("stat-gain").textContent = `+${Math.round(totalGain)} m`;
+      document.getElementById("stat-elev").textContent =
+        minEle !== Infinity && maxEle !== -Infinity
+          ? `${minEle.toFixed(1)} m / ${maxEle.toFixed(1)} m`
+          : "—";
+      document.getElementById("stat-temp").textContent =
+        minTemp !== Infinity && maxTemp !== -Infinity
+          ? `${minTemp} °C – ${maxTemp} °C`
+          : "—";
+
+      if (allLatLngs.length > 0) {
+        map.fitBounds(allLatLngs, { padding: [30, 30] });
+      }
+    }
+
+    function addRouteFromGpx(xmlText, name) {
+      const parsed = parseGpxText(xmlText, name);
+      if (parsed.pts.length > 0) {
+        loadedRoutes.push(parsed);
+        renderAll();
+      }
+    }
+
+    document.getElementById("gpx-upload").addEventListener("change", async (event) => {
+      const files = Array.from(event.target.files || []);
+      for (const file of files) {
+        const text = await file.text();
+        addRouteFromGpx(text, file.name.replace(/\.gpx$/i, ""));
+      }
+      event.target.value = "";
+    });
+
+    document.getElementById("reset-demo").addEventListener("click", () => {
+      loadedRoutes.length = 0;
+      addRouteFromGpx(INITIAL_GPX, "Valencia Gravel - 1a Social Ride");
+    });
+
+    addRouteFromGpx(INITIAL_GPX, "Valencia Gravel - 1a Social Ride");
+  </script>
+</body>
+</html>
